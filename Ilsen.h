@@ -14,7 +14,17 @@ struct Libro{
     int disponibles;
     int vecesPrestado; 
 };
-
+struct Cliente{
+    int carnet;
+    char nombreCliente [50];
+    int celular;
+};
+// Clientes
+bool ExisteCliente(string NombreArchivo, int carnetBuscado);
+void RegistrarCliente(string NombreArchivo);
+void ListaClientes(string NombreArchivo);
+void BuscarClientePorCarnet(string NombreArchivo);
+// Libros
 void AdicionarLibros(string NombreArchivo);
 void ListadoLibros(string NombreArchivo);
 void BuscarLibros(string NombreArchivo);
@@ -25,6 +35,7 @@ void ControlarDisponibilidad(string NombreArchivo);
 void OrdenarPorAnio(string NombreArchivo);
 void MasPrestados(string NombreArchivo);
 
+//LIBROS
 void AdicionarLibros(string NombreArchivo) {
     Libro Nombrelib;
     system("cls");
@@ -357,4 +368,110 @@ void MasPrestados(string NombreArchivo) {
         }
     } 
     system("pause");
+}
+
+// CLIENTES
+bool ExisteCliente(string NombreArchivo, int carnetBuscado) {
+    Cliente EnCliente;
+    bool encontrado = false;
+    ifstream archivo;
+    archivo.open(NombreArchivo, ios::binary);
+    
+    if (archivo.good()) {
+        while (archivo.read((char*) &EnCliente, sizeof(Cliente))) {
+            if (EnCliente.carnet == carnetBuscado) {
+                encontrado = true;
+            }
+        }
+        archivo.close();
+    }
+    return encontrado;
+}
+
+void RegistrarCliente(string NombreArchivo) {
+    system ("cls");
+    Cliente nuevoCli;
+    cout << "\n\tREGISTRO DE CLIENTE" << endl;
+    cout << "Ingrese los siguientes datos del cliente" << endl;
+    cout << "- Carnet (C.I): ";
+    cin >> nuevoCli.carnet;
+    cin.ignore();
+
+    if (ExisteCliente(NombreArchivo, nuevoCli.carnet)) {
+        cout << "Ya existe un cliente registrado con ese carnet" << endl;
+    } 
+    else {
+        cout << "- Nombre: ";
+        cin.getline(nuevoCli.nombreCliente, 50);
+        cout << "- Celular: ";
+        cin >> nuevoCli.celular;
+        cin.ignore();
+
+        ofstream archivo;
+        archivo.open(NombreArchivo, ios::binary | ios::app);
+        if (archivo.good()) {
+            archivo.write((char*) &nuevoCli, sizeof(Cliente));
+            archivo.close();
+            cout << "Cliente registrado correctamente" << endl;
+        } 
+        else {
+            cout << "No es posible abrir el archivo" << endl;
+        }
+    }
+    system ("pause");
+}
+
+void ListaClientes(string NombreArchivo) {
+    system ("cls");
+    Cliente cli;
+    ifstream archivo;
+    archivo.open(NombreArchivo, ios::binary);
+
+    if (archivo.good()) {
+        cout << "\n\tLISTADO DE CLIENTES" << endl;
+        cout << "------------------------------------------------------------" << endl;
+        cout << "Nombre " << "      |  Carnet " << "    | Celular" << endl;
+        while (archivo.read((char*) &cli, sizeof(Cliente))) {
+            cout << cli.nombreCliente << "     " <<cli.carnet << "   " << cli.celular << endl;
+        }
+        archivo.close();
+    } 
+    else {
+        cout << "No es posible abrir el archivo" << endl;
+    }
+    system ("pause");
+}
+
+void BuscarClientePorCarnet(string NombreArchivo) {
+    system ("cls");
+    Cliente cli;
+    bool encontrado = false;
+    int carnetBuscado;
+    ifstream archivo;
+    archivo.open(NombreArchivo, ios::binary);
+
+    if (archivo.good()) {
+        cout << "\n\tBUSCAR CLIENTE" << endl;
+        cout << "Ingrese el carnet del cliente: ";
+        cin >> carnetBuscado;
+        cin.ignore();
+
+        while (archivo.read((char*) &cli, sizeof(Cliente))) {
+            if (cli.carnet == carnetBuscado) {
+                cout << "\nCliente encontrado" << endl; 
+                cout << "\tNombre: " << cli.nombreCliente << endl;
+                cout << "\tCarnet: " << cli.carnet << endl;
+                cout << "\tCelular: " << cli.celular << endl;
+                encontrado = true;
+            }
+        }
+        if (!encontrado) {
+            cout << "No se encontro un cliente con ese carnet" << endl;
+        }
+        archivo.close();
+    } 
+    else {
+        cout << "No es posible abrir el archivo" << endl;
+    }
+    system ("pause");
 }
