@@ -1,27 +1,29 @@
-#include <iostream>
+#ifndef ESTRUCTURAS_H
+#define ESTRUCTURAS_H
 
-using namespace std;
-
-struct Fecha{
-int anio;
-int mes;
-int dia;
+struct Fecha {
+    int anio;
+    int mes;
+    int dia;
 };
-struct Libro{
+
+struct Libro {
     int codigo;
-    char titulo [50];
-    char autor [50];
+    char titulo[50];
+    char autor[50];
     int anioPublicacion;
     int totalEjemplares;
     int disponibles;
-    int vecesPrestado; 
+    int vecesPrestado;
 };
-struct Cliente{
+
+struct Cliente {
     int carnet;
-    char nombreCliente [50];
+    char nombreCliente[50];
     int celular;
 };
-struct Prestamo{
+
+struct Prestamo {
     int carnetCliente;
     int idLibro;
     Fecha fechaPrestamo;
@@ -31,3 +33,5 @@ struct Prestamo{
     double Multa;
     bool devuelto;
 };
+
+#endif
