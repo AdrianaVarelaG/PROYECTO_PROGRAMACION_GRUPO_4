@@ -1,3 +1,5 @@
+#ifndef UTILIDADES_H
+#define UTILIDADES_H
 
 #include <iostream>
 #include <fstream>
@@ -53,6 +55,7 @@ string NombreDeCliente(vector<Cliente>& lista, int carnet);
 string TituloDeLibro(vector<Libro>& lista, int codigo);
 
 // ------------------------- Lectura de datos --------------------
+// Lee un numero entero; si se escribe una letra vuelve a pedirlo
 int LeerEntero(string mensaje) {
     int numero;
     cout << mensaje;
@@ -109,6 +112,7 @@ bool FechaValida(Fecha f) {
     return true;
 }
 
+// Cuenta los dias que pasaron desde el 01/01/1900 hasta la fecha (sirve para restar fechas)
 int FechaADias(Fecha f) {
     int total = 0;
     for (int a = 1900; a < f.anio; a++) {
@@ -161,6 +165,7 @@ string FechaTexto(Fecha f) {
     return dia + "/" + mes + "/" + to_string(f.anio);
 }
 
+// Pregunta si se usa la fecha de hoy; si no, pide dia, mes y año
 Fecha LeerFecha(string mensaje) {
     Fecha f;
     char opcion = 'N';
@@ -193,6 +198,7 @@ double CalcularMulta(Prestamo p, Fecha fechaEntrega) {
     return 0;
 }
 
+// Multa de un prestamo: la guardada si ya se devolvio, o la acumulada hasta hoy si sigue activo
 double MultaDePrestamo(Prestamo p) {
     if (p.devuelto) {
         return p.Multa;
@@ -200,7 +206,8 @@ double MultaDePrestamo(Prestamo p) {
     return CalcularMulta(p, FechaHoy());
 }
 
-// ------------------------- Archivos binarios ---------
+// ------------------------- Archivos binarios (fstream) ---------
+// El registro numero "i" del archivo esta en la posicion i * sizeof(registro)
 vector<Libro> CargarLibros(string NombreArchivo) {
     vector<Libro> lista;
     Libro aux;
@@ -246,6 +253,7 @@ vector<Prestamo> CargarPrestamos(string NombreArchivo) {
     return lista;
 }
 
+// Sobrescribe un libro en su misma posicion del archivo (seekp)
 bool ActualizarLibro(string NombreArchivo, int posicion, Libro lib) {
     fstream archivo;
     archivo.open(NombreArchivo.c_str(), ios::in | ios::out | ios::binary);
@@ -259,6 +267,7 @@ bool ActualizarLibro(string NombreArchivo, int posicion, Libro lib) {
     return false;
 }
 
+// Sobrescribe un prestamo en su misma posicion del archivo (seekp)
 bool ActualizarPrestamo(string NombreArchivo, int posicion, Prestamo p) {
     fstream archivo;
     archivo.open(NombreArchivo.c_str(), ios::in | ios::out | ios::binary);
@@ -271,6 +280,8 @@ bool ActualizarPrestamo(string NombreArchivo, int posicion, Prestamo p) {
     }
     return false;
 }
+
+// Agrega un prestamo al final del archivo
 bool GuardarPrestamo(string NombreArchivo, Prestamo p) {
     fstream archivo;
     archivo.open(NombreArchivo.c_str(), ios::out | ios::app | ios::binary);
@@ -319,3 +330,5 @@ string TituloDeLibro(vector<Libro>& lista, int codigo) {
     }
     return "(eliminado)";
 }
+
+#endif
