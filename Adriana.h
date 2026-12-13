@@ -1,259 +1,403 @@
-#include <iostream>
-#include <fstream>
-#include <vector>
-#include <algorithm>
 #include <iomanip>
-#include <limits>
-#include <Estructuras.h>
+#include "Utilidades.h"
 
-using namespace std;
-vector <Libro> CargarLibros(string NombreArchivo);
-void LibrosNoDisponible(string NombreArchivo);
+// Reportes
+void LibrosNoDisponible(string ArchivoLibros, string ArchivoPrestamos);
 void ClientesConMultas(string ArchivoPrestamos, string ArchivoClientes);
 void LibrosMasPrestados(string NombreArchivo);
 void LibrosOrdenadosPorAnio(string NombreArchivo);
+// Prestamos y devoluciones
+void RegistrarPrestamo(string ArchivoLibros, string ArchivoClientes, string ArchivoPrestamos);
+void RegistrarDevolucion(string ArchivoLibros, string ArchivoPrestamos);
+void MostrarPrestamosActivos(string ArchivoLibros, string ArchivoClientes, string ArchivoPrestamos);
+void ConsultarMultas(string ArchivoLibros, string ArchivoClientes, string ArchivoPrestamos);
 
-vector <Libro> CargarLibros(string NombreArchivo)
-{
-    vector<Libro> libros;
-    Libro libro;
-
-    ifstream archivo(NombreArchivo, ios::binary);
-
-    if(archivo.is_open())
-    {
-        while(archivo.read((char*)&libro, sizeof(Libro)))
-        {
-            libros.push_back(libro);
-        }
-
-        archivo.close();
-    }
-
-    return libros;
-}
-void LibrosNoDisponible(string NombreArchivo)
-{
-    Libro libro;
+// REPORTES
+void LibrosNoDisponible(string ArchivoLibros, string ArchivoPrestamos) {
+    system ("cls");
+    vector<Libro> libros = CargarLibros(ArchivoLibros);
+    vector<Prestamo> prestamos = CargarPrestamos(ArchivoPrestamos);
     bool encontrado = false;
-
-    ifstream archivo(NombreArchivo, ios::binary);
-
-    system("cls");
+    int nLibros = libros.size();
+    int nPrestamos = prestamos.size();
 
     cout << "\n==================================================" << endl;
     cout << "              LIBROS NO DISPONIBLES               " << endl;
     cout << "==================================================" << endl;
 
-    if(archivo.is_open())
-    {
-        while(archivo.read((char*)&libro, sizeof(Libro)))
-        {
-            if(libro.disponibles == 0)
-            {
-                cout << "\nCodigo: " << libro.codigo << endl;
-                cout << "Titulo: " << libro.titulo << endl;
-                cout << "Autor: " << libro.autor << endl;
-                cout << "Año de publicacion: " << libro.anioPublicacion << endl;
-                cout << "Total de ejemplares: " << libro.totalEjemplares << endl;
-                cout << "Disponibles: " << libro.disponibles << endl;
-                cout << "------------------------------------------" << endl;
-
-                encontrado = true;
+    for (int i = 0; i < nLibros; i++) {
+        if (libros[i].disponibles == 0) {
+            bool hayFecha = false;
+            Fecha masCercana;
+            masCercana.anio = 0;
+            masCercana.mes = 0;
+            masCercana.dia = 0;
+            for (int k = 0; k < nPrestamos; k++) {
+                if (prestamos[k].idLibro == libros[i].codigo && !prestamos[k].devuelto) {
+                    if (!hayFecha || FechaADias(prestamos[k].fechaLimite) < FechaADias(masCercana)) {
+                        masCercana = prestamos[k].fechaLimite;
+                        hayFecha = true;
+                    }
+                }
             }
-        }
 
-        archivo.close();
-
-        if(!encontrado)
-        {
-            cout << "\nNo existen libros sin ejemplares disponibles." << endl;
+            cout << "\nCodigo: " << libros[i].codigo << endl;
+            cout << "Titulo: " << libros[i].titulo << endl;
+            cout << "Autor: " << libros[i].autor << endl;
+            cout << "Año de publicacion: " << libros[i].anioPublicacion << endl;
+            cout << "Total de ejemplares: " << libros[i].totalEjemplares << endl;
+            cout << "Disponibles: " << libros[i].disponibles << endl;
+            if (hayFecha) {
+                cout << "Fecha de devolucion esperada: " << FechaTexto(masCercana) << endl;
+            }
+            cout << "------------------------------------------" << endl;
+            encontrado = true;
         }
     }
-    else
-    {
-        cout << "\nNo es posible abrir el archivo: " << NombreArchivo << endl;
+    if (!encontrado) {
+        cout << "\nNo existen libros sin ejemplares disponibles." << endl;
     }
-
     cout << endl;
-    system("pause");
+    system ("pause");
 }
-void ClientesConMultas(string ArchivoPrestamos, string ArchivoClientes)
-{
-    Prestamo prestamo;
-    Cliente cliente;
 
+void ClientesConMultas(string ArchivoPrestamos, string ArchivoClientes) {
+    system ("cls");
+    vector<Prestamo> prestamos = CargarPrestamos(ArchivoPrestamos);
+    vector<Cliente> clientes = CargarClientes(ArchivoClientes);
     vector<int> carnets;
     vector<double> multas;
-
-    ifstream archivoPrestamos(ArchivoPrestamos, ios::binary);
-
-    system("cls");
+    int nPrestamos = prestamos.size();
 
     cout << "\n==================================================" << endl;
     cout << "                CLIENTES CON MULTAS               " << endl;
     cout << "==================================================" << endl;
 
-    if(!archivoPrestamos.is_open())
-    {
-        cout << "\nNo es posible abrir el archivo: "
-             << ArchivoPrestamos << endl;
-
-        system("pause");
-        return;
-    }
-
-    while(archivoPrestamos.read((char*)&prestamo, sizeof(Prestamo)))
-    {
-        if(prestamo.Multa > 0)
-        {
+    for (int k = 0; k < nPrestamos; k++) {
+        double multa = MultaDePrestamo(prestamos[k]);
+        if (multa > 0) {
             bool encontrado = false;
-
-            for(int i = 0; i < carnets.size(); i++)
-            {
-                if(carnets[i] == prestamo.carnetCliente)
-                {
-                    multas[i] += prestamo.Multa;
+            int nCarnets = carnets.size();
+            for (int i = 0; i < nCarnets; i++) {
+                if (carnets[i] == prestamos[k].carnetCliente) {
+                    multas[i] = multas[i] + multa;
                     encontrado = true;
-                    break;
                 }
             }
-
-            if(!encontrado)
-            {
-                carnets.push_back(prestamo.carnetCliente);
-                multas.push_back(prestamo.Multa);
+            if (!encontrado) {
+                carnets.push_back(prestamos[k].carnetCliente);
+                multas.push_back(multa);
             }
         }
     }
 
-    archivoPrestamos.close();
-
-    if(carnets.empty())
-    {
+    if (carnets.empty()) {
         cout << "\nNo existen clientes con multas." << endl;
-        system("pause");
-        return;
     }
-
-    ifstream archivoClientes(ArchivoClientes, ios::binary);
-
-    if(!archivoClientes.is_open())
-    {
-        cout << "\nNo es posible abrir el archivo: "
-             << ArchivoClientes << endl;
-
-        system("pause");
-        return;
-    }
-
-    for(int i = 0; i < carnets.size(); i++)
-    {
-        archivoClientes.clear();
-        archivoClientes.seekg(0, ios::beg);
-
-        bool encontrado = false;
-
-        while(archivoClientes.read((char*)&cliente, sizeof(Cliente)))
-        {
-            if(cliente.carnet == carnets[i])
-            {
-                cout << "\nCarnet: " << cliente.carnet << endl;
-                cout << "Nombre: " << cliente.nombreCliente << endl;
-                cout << "Celular: " << cliente.celular << endl;
-
-                cout << "Multa acumulada: Bs. "
-                     << fixed << setprecision(2)
-                     << multas[i] << endl;
-
-                cout << "------------------------------------------" << endl;
-
-                encontrado = true;
-                break;
+    else {
+        int nCarnets = carnets.size();
+        for (int i = 0; i < nCarnets; i++) {
+            int pos = IndiceCliente(clientes, carnets[i]);
+            if (pos >= 0) {
+                cout << "\nCarnet: " << clientes[pos].carnet << endl;
+                cout << "Nombre: " << clientes[pos].nombreCliente << endl;
+                cout << "Celular: " << clientes[pos].celular << endl;
             }
-        }
-
-        if(!encontrado)
-        {
-            cout << "\nCliente con carnet " << carnets[i]
-                 << " no encontrado." << endl;
+            else {
+                cout << "\nCarnet: " << carnets[i] << " (cliente no registrado)" << endl;
+            }
+            cout << "Multa acumulada: Bs. " << fixed << setprecision(2) << multas[i] << endl;
+            cout << "------------------------------------------" << endl;
         }
     }
-
-    archivoClientes.close();
-
-    system("pause");
+    system ("pause");
 }
-void LibrosMasPrestados(string NombreArchivo)
-{
-    vector<Libro> libros = CargarLibros(NombreArchivo);
 
-    system("cls");
+void LibrosMasPrestados(string NombreArchivo) {
+    system ("cls");
+    vector<Libro> lista = CargarLibros(NombreArchivo);
+    int n = lista.size();
 
     cout << "\n==================================================" << endl;
     cout << "                 LIBROS MAS PRESTADOS             " << endl;
     cout << "==================================================" << endl;
 
-    if(libros.empty())
-    {
+    if (n == 0) {
         cout << "\nNo existen libros registrados o no se pudo abrir el archivo." << endl;
-        system("pause");
-        return;
     }
-
-    // Ordenar de mayor a menor cantidad de prestamos
-    sort(libros.begin(), libros.end(),
-        [](Libro a, Libro b)
-        {
-            return a.vecesPrestado > b.vecesPrestado;
-        });
-
-    for(int i = 0; i < libros.size(); i++)
-    {
-        cout << "\nCodigo: " << libros[i].codigo << endl;
-        cout << "Titulo: " << libros[i].titulo << endl;
-        cout << "Autor: " << libros[i].autor << endl;
-        cout << "Año: " << libros[i].anioPublicacion << endl;
-        cout << "Veces prestado: " << libros[i].vecesPrestado << endl;
-
-        cout << "------------------------------------------" << endl;
+    else {
+        // Ordenamiento burbuja: de mayor a menor cantidad de prestamos
+        for (int i = 0; i < n - 1; i++) {
+            for (int j = 0; j < n - 1 - i; j++) {
+                if (lista[j].vecesPrestado < lista[j + 1].vecesPrestado) {
+                    Libro temp = lista[j];
+                    lista[j] = lista[j + 1];
+                    lista[j + 1] = temp;
+                }
+            }
+        }
+        for (int i = 0; i < n; i++) {
+            cout << "\nCodigo: " << lista[i].codigo << endl;
+            cout << "Titulo: " << lista[i].titulo << endl;
+            cout << "Autor: " << lista[i].autor << endl;
+            cout << "Año: " << lista[i].anioPublicacion << endl;
+            cout << "Veces prestado: " << lista[i].vecesPrestado << endl;
+            cout << "------------------------------------------" << endl;
+        }
     }
-
-    system("pause");
+    system ("pause");
 }
-void LibrosOrdenadosPorAnio(string NombreArchivo)
-{
-    vector<Libro> libros = CargarLibros(NombreArchivo);
 
-    system("cls");
+void LibrosOrdenadosPorAnio(string NombreArchivo) {
+    system ("cls");
+    vector<Libro> lista = CargarLibros(NombreArchivo);
+    int n = lista.size();
 
     cout << "\n==================================================" << endl;
     cout << "              LIBROS ORDENADOS POR AÑO            " << endl;
     cout << "==================================================" << endl;
 
-    if(libros.empty())
-    {
+    if (n == 0) {
         cout << "\nNo existen libros registrados o no se pudo abrir el archivo." << endl;
-        system("pause");
+    }
+    else {
+        // Ordenamiento burbuja: de menor a mayor año de publicacion
+        for (int i = 0; i < n - 1; i++) {
+            for (int j = 0; j < n - 1 - i; j++) {
+                if (lista[j].anioPublicacion > lista[j + 1].anioPublicacion) {
+                    Libro temp = lista[j];
+                    lista[j] = lista[j + 1];
+                    lista[j + 1] = temp;
+                }
+            }
+        }
+        for (int i = 0; i < n; i++) {
+            cout << "\nCodigo: " << lista[i].codigo << endl;
+            cout << "Titulo: " << lista[i].titulo << endl;
+            cout << "Autor: " << lista[i].autor << endl;
+            cout << "Año de publicacion: " << lista[i].anioPublicacion << endl;
+            cout << "------------------------------------------" << endl;
+        }
+    }
+    system ("pause");
+}
+
+// PRESTAMOS Y DEVOLUCIONES
+void RegistrarPrestamo(string ArchivoLibros, string ArchivoClientes, string ArchivoPrestamos) {
+    system ("cls");
+    vector<Libro> libros = CargarLibros(ArchivoLibros);
+    vector<Cliente> clientes = CargarClientes(ArchivoClientes);
+    vector<Prestamo> prestamos = CargarPrestamos(ArchivoPrestamos);
+    Prestamo nuevo;
+    int carnet, codigo, posCliente, posLibro;
+    int n = prestamos.size();
+
+    cout << "\n\tREGISTRAR PRÉSTAMO" << endl;
+    cout << "\t===================" << endl;
+    cout << "Ingrese el carnet del cliente: ";
+    cin >> carnet;
+    cin.ignore();
+
+    posCliente = IndiceCliente(clientes, carnet);
+    if (posCliente < 0) {
+        cout << "El cliente no está registrado" << endl;
+        system ("pause");
+        return;
+    }
+    cout << "Cliente: " << clientes[posCliente].nombreCliente << endl;
+
+    for (int i = 0; i < n; i++) {
+        if (prestamos[i].carnetCliente == carnet && !prestamos[i].devuelto && MultaDePrestamo(prestamos[i]) > 0) {
+            cout << "El cliente tiene un préstamo vencido con multa. Debe devolverlo antes de pedir otro libro" << endl;
+            system ("pause");
+            return;
+        }
+    }
+
+    cout << "Ingrese el código del libro: ";
+    cin >> codigo;
+    cin.ignore();
+
+    posLibro = IndiceLibro(libros, codigo);
+    if (posLibro < 0) {
+        cout << "Libro no encontrado" << endl;
+        system ("pause");
+        return;
+    }
+    cout << "Libro: " << libros[posLibro].titulo << endl;
+    if (libros[posLibro].disponibles < 1) {
+        cout << "No hay ejemplares disponibles de este libro" << endl;
+        system ("pause");
         return;
     }
 
-    // Ordenar de menor a mayor año de publicacion
-    sort(libros.begin(), libros.end(),
-        [](Libro a, Libro b)
-        {
-            return a.anioPublicacion < b.anioPublicacion;
-        });
-
-    for(int i = 0; i < libros.size(); i++)
-    {
-        cout << "\nCodigo: " << libros[i].codigo << endl;
-        cout << "Titulo: " << libros[i].titulo << endl;
-        cout << "Autor: " << libros[i].autor << endl;
-        cout << "Año de publicacion: " << libros[i].anioPublicacion << endl;
-
-        cout << "------------------------------------------" << endl;
+    for (int i = 0; i < n; i++) {
+        if (prestamos[i].carnetCliente == carnet && prestamos[i].idLibro == codigo && !prestamos[i].devuelto) {
+            cout << "El cliente ya tiene prestado este libro" << endl;
+            system ("pause");
+            return;
+        }
     }
 
-    system("pause");
+    nuevo.carnetCliente = carnet;
+    nuevo.idLibro = codigo;
+    nuevo.fechaPrestamo = LeerFecha("Fecha de préstamo");
+    nuevo.diasPrestamo = DIAS_PRESTAMO;
+    nuevo.fechaLimite = SumarDias(nuevo.fechaPrestamo, DIAS_PRESTAMO);
+    nuevo.fechaDevolucion.anio = 0;
+    nuevo.fechaDevolucion.mes = 0;
+    nuevo.fechaDevolucion.dia = 0;
+    nuevo.Multa = 0;
+    nuevo.devuelto = false;
+
+    libros[posLibro].disponibles--;
+    libros[posLibro].vecesPrestado++;
+
+    if (ActualizarLibro(ArchivoLibros, posLibro, libros[posLibro]) && GuardarPrestamo(ArchivoPrestamos, nuevo)) {
+        cout << "\nPréstamo registrado" << endl;
+        cout << "Fecha límite de devolución: " << FechaTexto(nuevo.fechaLimite) << " (" << DIAS_PRESTAMO << " días)" << endl;
+    }
+    else {
+        cout << "No es posible abrir el archivo" << endl;
+    }
+    system ("pause");
+}
+
+void RegistrarDevolucion(string ArchivoLibros, string ArchivoPrestamos) {
+    system ("cls");
+    vector<Libro> libros = CargarLibros(ArchivoLibros);
+    vector<Prestamo> prestamos = CargarPrestamos(ArchivoPrestamos);
+    bool encontrado = false;
+    int carnet, codigo;
+    int n = prestamos.size();
+
+    cout << "\n\tREGISTRAR DEVOLUCIÓN" << endl;
+    cout << "\t=====================" << endl;
+    cout << "Ingrese el carnet del cliente: ";
+    cin >> carnet;
+    cin.ignore();
+    cout << "Ingrese el código del libro: ";
+    cin >> codigo;
+    cin.ignore();
+
+    for (int i = 0; i < n && !encontrado; i++) {
+        if (prestamos[i].carnetCliente == carnet && prestamos[i].idLibro == codigo && !prestamos[i].devuelto) {
+            encontrado = true;
+            Fecha entrega = LeerFecha("Fecha de devolución");
+
+            if (FechaADias(entrega) < FechaADias(prestamos[i].fechaPrestamo)) {
+                cout << "La devolución no puede ser anterior al préstamo (" << FechaTexto(prestamos[i].fechaPrestamo) << ")" << endl;
+            }
+            else {
+                prestamos[i].fechaDevolucion = entrega;
+                prestamos[i].Multa = CalcularMulta(prestamos[i], entrega);
+                prestamos[i].devuelto = true;
+
+                int posLibro = IndiceLibro(libros, codigo);
+                if (posLibro >= 0 && libros[posLibro].disponibles < libros[posLibro].totalEjemplares) {
+                    libros[posLibro].disponibles++;
+                    ActualizarLibro(ArchivoLibros, posLibro, libros[posLibro]);
+                }
+                ActualizarPrestamo(ArchivoPrestamos, i, prestamos[i]);   // solo este prestamo
+
+                cout << "\nDevolución registrada" << endl;
+                if (prestamos[i].Multa > 0) {
+                    int retraso = FechaADias(entrega) - FechaADias(prestamos[i].fechaLimite);
+                    cout << "Retraso de " << retraso << " día(s). Multa a pagar: Bs. "
+                         << fixed << setprecision(2) << prestamos[i].Multa << endl;
+                }
+                else {
+                    cout << "Devuelto a tiempo, sin multa" << endl;
+                }
+            }
+        }
+    }
+    if (!encontrado) {
+        cout << "No se encontró un préstamo activo con esos datos" << endl;
+    }
+    system ("pause");
+}
+
+void MostrarPrestamosActivos(string ArchivoLibros, string ArchivoClientes, string ArchivoPrestamos) {
+    system ("cls");
+    vector<Libro> libros = CargarLibros(ArchivoLibros);
+    vector<Cliente> clientes = CargarClientes(ArchivoClientes);
+    vector<Prestamo> prestamos = CargarPrestamos(ArchivoPrestamos);
+    bool hay = false;
+    int n = prestamos.size();
+
+    cout << "\n\tPRÉSTAMOS ACTIVOS" << endl;
+    cout << "----------------------------------------------------------------------------------------------------" << endl;
+    for (int i = 0; i < n; i++) {
+        if (!prestamos[i].devuelto) {
+            if (!hay) {
+                cout << left << setw(26) << "Cliente" << setw(30) << "Libro" << setw(13) << "Prestamo"
+                     << setw(13) << "Limite" << "Estado" << endl;
+                cout << "----------------------------------------------------------------------------------------------------" << endl;
+                hay = true;
+            }
+            double multa = MultaDePrestamo(prestamos[i]);
+            cout << left << setw(26) << NombreDeCliente(clientes, prestamos[i].carnetCliente)
+                 << setw(30) << TituloDeLibro(libros, prestamos[i].idLibro)
+                 << setw(13) << FechaTexto(prestamos[i].fechaPrestamo)
+                 << setw(13) << FechaTexto(prestamos[i].fechaLimite);
+            if (multa > 0) {
+                cout << "VENCIDO (multa Bs. " << fixed << setprecision(2) << multa << ")" << endl;
+            }
+            else {
+                cout << "En plazo" << endl;
+            }
+        }
+    }
+    if (!hay) {
+        cout << "No hay préstamos activos" << endl;
+    }
+    cout << "----------------------------------------------------------------------------------------------------" << endl;
+    system ("pause");
+}
+
+void ConsultarMultas(string ArchivoLibros, string ArchivoClientes, string ArchivoPrestamos) {
+    system ("cls");
+    vector<Libro> libros = CargarLibros(ArchivoLibros);
+    vector<Cliente> clientes = CargarClientes(ArchivoClientes);
+    vector<Prestamo> prestamos = CargarPrestamos(ArchivoPrestamos);
+    bool hay = false;
+    double total = 0;
+    int carnet;
+    int n = prestamos.size();
+
+    cout << "\n\tCONSULTAR MULTAS" << endl;
+    cout << "\t=================" << endl;
+    cout << "Ingrese el carnet del cliente: ";
+    cin >> carnet;
+    cin.ignore();
+
+    if (IndiceCliente(clientes, carnet) < 0) {
+        cout << "El cliente no está registrado" << endl;
+    }
+    else {
+        cout << "\nCliente: " << NombreDeCliente(clientes, carnet) << endl;
+        for (int i = 0; i < n; i++) {
+            double multa = MultaDePrestamo(prestamos[i]);
+            if (prestamos[i].carnetCliente == carnet && multa > 0) {
+                cout << "  - " << TituloDeLibro(libros, prestamos[i].idLibro)
+                     << ": Bs. " << fixed << setprecision(2) << multa;
+                if (prestamos[i].devuelto) {
+                    cout << " (ya devuelto)" << endl;
+                }
+                else {
+                    cout << " (aún sin devolver)" << endl;
+                }
+                total = total + multa;
+                hay = true;
+            }
+        }
+        if (!hay) {
+            cout << "No tiene multas" << endl;
+        }
+        else {
+            cout << "TOTAL A PAGAR: Bs. " << fixed << setprecision(2) << total << endl;
+        }
+    }
+    system ("pause");
 }
