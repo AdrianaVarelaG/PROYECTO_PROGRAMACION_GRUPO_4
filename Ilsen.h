@@ -7,20 +7,6 @@
 #include "Estructuras.h"
 using namespace std;
 
-struct Libro{
-    int codigo;
-    char titulo [50];
-    char autor [50];
-    int anioPublicacion;
-    int totalEjemplares;
-    int disponibles;
-    int vecesPrestado; 
-};
-struct Cliente{
-    int carnet;
-    char nombreCliente [50];
-    int celular;
-};
 // Clientes
 bool ExisteCliente(string NombreArchivo, int carnetBuscado);
 void RegistrarCliente(string NombreArchivo);
