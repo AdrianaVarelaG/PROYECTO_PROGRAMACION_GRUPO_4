@@ -3,6 +3,8 @@
 #include <string>
 #include <fstream>
 #include <vector>
+#include <iomanip>
+#include "Estructuras.h"
 using namespace std;
 
 struct Libro{
@@ -81,12 +83,14 @@ void ListadoLibros(string NombreArchivo) {
 
     if (archivo.good()) {
         cout << "\n\tLISTADO DE LIBROS" << endl;
-        cout << "--------------------------------------------------------------------------------" << endl;
-        cout << "Código " << " | Título " << " | Autor/a " << " | Año de Publicación " << " | Disponibles " << " | Prestamos " << endl;
+        cout << "----------------------------------------------------------------------------------------------------" << endl;
+        cout << left << setw(11) << "Codigo" << setw(26) << "Titulo" << setw(22) << "Autor/a" << setw(22) << "Año de publicación" << setw(15) << "Disponibles" << setw(12) << "Prestamos" << endl;
+        cout << "----------------------------------------------------------------------------------------------------" << endl;
+
         while (archivo.read((char*) &NombreLib, sizeof(Libro))) {
-            cout << NombreLib.codigo << " | " << NombreLib.titulo << " | " << NombreLib.autor << " | " << NombreLib.anioPublicacion << " | " << NombreLib.disponibles << "/" << NombreLib.totalEjemplares << " | " << NombreLib.vecesPrestado << endl;
+            cout <<right << setw(3) << setfill('0') << NombreLib.codigo << left << setfill(' ') << setw(8) << " " << setw(26) << NombreLib.titulo << setw(22) << NombreLib.autor << setw(22) << NombreLib.anioPublicacion << NombreLib.disponibles << "/" << setw(13) << NombreLib.totalEjemplares << setw(12) << NombreLib.vecesPrestado << endl;
         }
-        cout << "--------------------------------------------------------------------------------" << endl;
+        cout << "----------------------------------------------------------------------------------------------------" << endl;
         archivo.close();
     } 
     else {
@@ -178,26 +182,24 @@ void ModificarLibros(string NombreArchivo) {
     archivo.open(NombreArchivo, ios::in | ios::out | ios::binary);
 
     if (archivo.good()) {
-        cout << "\n\tMODIFICAR DATOS DEL LIBRO" << endl;
-        cout << "Ingrese el título del libro a modificar: ";
-        getline(cin, Buscado);
+         cout << "\n\tMODIFICAR DATOS DEL LIBRO" << endl;
+        cout << "Ingrese el codigo del libro a modificar: ";
+        cin >> codBuscado;
+        cin.ignore();
 
         while (archivo.read((char*) &Nombrelib, sizeof(Libro))) {
-            if (strcmp(Nombrelib.titulo, Buscado.c_str()) == 0) {
+            if (Nombrelib.codigo == codBuscado) {
                 cout << "\nLibro encontrado: " << Nombrelib.titulo << endl;
                 cout << "Ingrese el nombre del libro: ";
-                cin.getline(Nombrelib.titulo, 51);
+                cin.getline(Nombrelib.titulo, 50);
                 cout << "Ingrese el autor: ";
-                cin.getline(Nombrelib.autor, 51);
+                cin.getline(Nombrelib.autor, 50);
                 cout << "Ingrese el año de publicación (AAAA): ";
                 cin >> Nombrelib.anioPublicacion;
-                cout << "Ingrese el código: ";
+                cout << "Ingrese el codigo: ";
                 cin >> Nombrelib.codigo;
                 cout << "Ingrese total de ejemplares: ";
                 cin >> Nombrelib.totalEjemplares;
-                cout << "Ingrese ejemplares disponibles: ";
-                cin >> Nombrelib.disponibles;
-                cin.ignore();
 
                 archivo.seekp(-(int)sizeof(Libro), ios::cur);
                 archivo.write((char*) &Nombrelib, sizeof(Libro));
