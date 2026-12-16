@@ -107,7 +107,6 @@ void MENU2(){
         }
     } while(opcion2!=4);
 }
-
 void MENU3(){
     int opcion3;
     do{
@@ -119,7 +118,8 @@ void MENU3(){
         cout<<"2. Registrar devolucion"<<endl;
         cout<<"3. Mostrar prestamos activos"<<endl;
         cout<<"4. Consultar multas"<<endl;
-        cout<<"5. Volver Menu Principal"<<endl;
+        cout<<"5. Registrar multa saldada"<<endl;
+        cout<<"6. Volver Menu Principal"<<endl;
         cout<<"=================================================="<<endl;
         opcion3 = LeerEntero("Seleccione una opcion: ");
 
@@ -128,12 +128,13 @@ void MENU3(){
             case 2: RegistrarDevolucion(ARCHIVO_LIBROS, ARCHIVO_PRESTAMOS); break;
             case 3: MostrarPrestamosActivos(ARCHIVO_LIBROS, ARCHIVO_CLIENTES, ARCHIVO_PRESTAMOS); break;
             case 4: ConsultarMultas(ARCHIVO_LIBROS, ARCHIVO_CLIENTES, ARCHIVO_PRESTAMOS); break;
-            case 5: break;
+            case 5: RegistrarMultaSaldada(ARCHIVO_LIBROS, ARCHIVO_CLIENTES, ARCHIVO_PRESTAMOS); break;
+            case 6: break;
             default:
                 cout<<"Opcion no valida."<<endl;
                 system("pause");
         }
-    } while(opcion3!=5);
+    } while(opcion3!=6);
 }
 
 void MENU4(){
