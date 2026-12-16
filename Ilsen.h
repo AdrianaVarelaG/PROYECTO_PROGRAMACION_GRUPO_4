@@ -418,11 +418,14 @@ void ListaClientes(string NombreArchivo) {
 
     if (archivo.good()) {
         cout << "\n\tLISTADO DE CLIENTES" << endl;
-        cout << "------------------------------------------------------------" << endl;
-        cout << "Nombre " << "      |  Carnet " << "    | Celular" << endl;
+        cout << "----------------------------------------------------------------------" << endl;
+        cout << left << setw(30) << "Nombre" << " | " << setw(14) << "Carnet" << " | " << setw(14) << "Celular" << endl;
+        cout << "----------------------------------------------------------------------" << endl;
+
         while (archivo.read((char*) &cli, sizeof(Cliente))) {
-            cout << cli.nombreCliente << "     " <<cli.carnet << "   " << cli.celular << endl;
+            cout << left << setw(30) << cli.nombreCliente << " | " << setw(14) << cli.carnet << " | " << setw(14) << cli.celular << endl;
         }
+        cout << "----------------------------------------------------------------------" << endl;
         archivo.close();
     } 
     else {
