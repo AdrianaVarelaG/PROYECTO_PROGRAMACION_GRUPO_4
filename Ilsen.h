@@ -310,11 +310,12 @@ void OrdenarPorAnio(string NombreArchivo) {
         }
     }
     cout << "\n\tLIBROS ORDENADOS POR AÑO" << endl;
-    cout << "--------------------------------------------------------------------------------" << endl;
-    cout << " Año de Publicación " << " | Título " << " | Autor/a " << " | Código " << endl;
+    cout << "----------------------------------------------------------------------------------------------------" << endl;
+    cout << left << setw(22) << "Año de Publicación" << " | " << setw(28) << "Título" << " | " << setw(24) << "Autor/a" << " | " << setw(8)  << "Código" << endl;
+    cout << "----------------------------------------------------------------------------------------------------" << endl;
     if (n > 0) {
         for (int i = 0; i < n; i++) {
-            cout << lista[i].anioPublicacion << " | " << lista[i].titulo << " | " << lista[i].autor << " | " << lista[i].codigo << endl;
+            cout << left << setw(22) << lista[i].anioPublicacion << setw(28) << lista[i].titulo << setw(24) << lista[i].autor << right << setfill('0') << setw(3) << lista[i].codigo << setfill(' ') << left << endl;
         }
     }
     system("pause");
