@@ -1,4 +1,3 @@
-
 #include <iomanip>
 #include "Utilidades.h"
 
@@ -12,6 +11,7 @@ void RegistrarPrestamo(string ArchivoLibros, string ArchivoClientes, string Arch
 void RegistrarDevolucion(string ArchivoLibros, string ArchivoPrestamos);
 void MostrarPrestamosActivos(string ArchivoLibros, string ArchivoClientes, string ArchivoPrestamos);
 void ConsultarMultas(string ArchivoLibros, string ArchivoClientes, string ArchivoPrestamos);
+void RegistrarMultaSaldada(string ArchivoLibros, string ArchivoClientes, string ArchivoPrestamos);
 
 // REPORTES
 void LibrosNoDisponible(string ArchivoLibros, string ArchivoPrestamos) {
@@ -127,7 +127,7 @@ void LibrosMasPrestados(string NombreArchivo) {
         cout << "\nNo existen libros registrados o no se pudo abrir el archivo." << endl;
     }
     else {
-        // Ordenamiento burbuja: de mayor a menor cantidad de prestamos
+        // Ordenamiento burbuja
         for (int i = 0; i < n - 1; i++) {
             for (int j = 0; j < n - 1 - i; j++) {
                 if (lista[j].vecesPrestado < lista[j + 1].vecesPrestado) {
@@ -162,7 +162,7 @@ void LibrosOrdenadosPorAnio(string NombreArchivo) {
         cout << "\nNo existen libros registrados o no se pudo abrir el archivo." << endl;
     }
     else {
-        // Ordenamiento burbuja: de menor a mayor año de publicacion
+        // Ordenamiento burbuja
         for (int i = 0; i < n - 1; i++) {
             for (int j = 0; j < n - 1 - i; j++) {
                 if (lista[j].anioPublicacion > lista[j + 1].anioPublicacion) {
@@ -206,7 +206,6 @@ void RegistrarPrestamo(string ArchivoLibros, string ArchivoClientes, string Arch
         return;
     }
     cout << "Cliente: " << clientes[posCliente].nombreCliente << endl;
-
     for (int i = 0; i < n; i++) {
         if (prestamos[i].carnetCliente == carnet && !prestamos[i].devuelto && MultaDePrestamo(prestamos[i]) > 0) {
             cout << "El cliente tiene un préstamo vencido con multa. Debe devolverlo antes de pedir otro libro" << endl;
@@ -231,7 +230,6 @@ void RegistrarPrestamo(string ArchivoLibros, string ArchivoClientes, string Arch
         system ("pause");
         return;
     }
-
     for (int i = 0; i < n; i++) {
         if (prestamos[i].carnetCliente == carnet && prestamos[i].idLibro == codigo && !prestamos[i].devuelto) {
             cout << "El cliente ya tiene prestado este libro" << endl;
@@ -398,6 +396,84 @@ void ConsultarMultas(string ArchivoLibros, string ArchivoClientes, string Archiv
         }
         else {
             cout << "TOTAL A PAGAR: Bs. " << fixed << setprecision(2) << total << endl;
+        }
+    }
+    system ("pause");
+}
+void RegistrarMultaSaldada(string ArchivoLibros, string ArchivoClientes, string ArchivoPrestamos) {
+    system ("cls");
+    vector<Libro> libros = CargarLibros(ArchivoLibros);
+    vector<Cliente> clientes = CargarClientes(ArchivoClientes);
+    vector<Prestamo> prestamos = CargarPrestamos(ArchivoPrestamos);
+    vector<int> pendientes;      // posiciones de los prestamos devueltos con multa sin pagar
+    int carnet, opcion;
+    int vencidos = 0;
+    int n = prestamos.size();
+
+    cout << "\n\tREGISTRAR MULTA SALDADA" << endl;
+    cout << "\t========================" << endl;
+    cout << "Ingrese el carnet del cliente: ";
+    cin >> carnet;
+    cin.ignore();
+
+    if (IndiceCliente(clientes, carnet) < 0) {
+        cout << "El cliente no está registrado" << endl;
+        system ("pause");
+        return;
+    }
+    cout << "\nCliente: " << NombreDeCliente(clientes, carnet) << endl;
+
+    for (int i = 0; i < n; i++) {
+        if (prestamos[i].carnetCliente == carnet) {
+            if (prestamos[i].devuelto && prestamos[i].Multa > 0) {
+                pendientes.push_back(i);
+            }
+            else if (!prestamos[i].devuelto && MultaDePrestamo(prestamos[i]) > 0) {
+                vencidos++;
+            }
+        }
+    }
+
+    if (pendientes.empty()) {
+        cout << "No tiene multas pendientes de pago" << endl;
+        if (vencidos > 0) {
+            cout << "Tiene " << vencidos << " préstamo(s) vencido(s) sin devolver. "
+                 << "Primero registre la devolución para fijar la multa" << endl;
+        }
+        system ("pause");
+        return;
+    }
+
+    int cantidad = pendientes.size();
+    cout << "\nMultas pendientes de pago:" << endl;
+    for (int k = 0; k < cantidad; k++) {
+        int i = pendientes[k];
+        cout << "  " << k + 1 << ". " << TituloDeLibro(libros, prestamos[i].idLibro)
+             << " - Bs. " << fixed << setprecision(2) << prestamos[i].Multa
+             << " (devuelto el " << FechaTexto(prestamos[i].fechaDevolucion) << ")" << endl;
+    }
+    cout << "\nIngrese el número de la multa que se pagó (0 = cancelar): ";
+    cin >> opcion;
+    cin.ignore();
+
+    if (opcion == 0) {
+        cout << "Operación cancelada" << endl;
+    }
+    else if (opcion < 1 || opcion > cantidad) {
+        cout << "Número no válido, no se registró ningún pago" << endl;
+    }
+    else {
+        int pos = pendientes[opcion - 1];
+        double monto = prestamos[pos].Multa;
+        prestamos[pos].Multa = 0;
+
+        if (ActualizarPrestamo(ArchivoPrestamos, pos, prestamos[pos])) {
+            cout << "\nMulta saldada" << endl;
+            cout << "Pago registrado: Bs. " << fixed << setprecision(2) << monto
+                 << " (" << FechaTexto(FechaHoy()) << ")" << endl;
+        }
+        else {
+            cout << "No es posible abrir el archivo" << endl;
         }
     }
     system ("pause");
